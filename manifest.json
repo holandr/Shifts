@@ -1,10 +1,11 @@
 {
-  "name": "График смен",
-  "short_name": "Смены",
-  "start_url": "./",
-  "scope": "./",
+  "background_color": "#ffffff",
+  "dir": "ltr",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f172a",
+  "name": "Grafik",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Graf",
+  "start_url": "/",
   "theme_color": "#0f172a"
 }
