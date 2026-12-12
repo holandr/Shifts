@@ -88,13 +88,13 @@
 <div id="calendar"></div>
 <div id="summary"></div>
 <button class="settings-btn" id="settingsBtn">⚙ Ставки и настройки</button>
-<div class="version-text">Версия 1.4.0</div>
+<div class="version-text">Версия 1.5.0</div>
 
 <div class="modal-backdrop" id="dayModal">
   <div class="modal">
     <h2 id="dayModalTitle"></h2>
     <label class="checkbox-label">
-      <input type="checkbox" id="inputFullShift"> Полная смена (10 ч)
+      <input type="checkbox" id="inputFullShift"> Полная смена (11 ч)
     </label>
     <label class="checkbox-label off-checkbox" style="margin-bottom:12px;">
       <input type="checkbox" id="inputDayOff"> Выходной
@@ -119,6 +119,9 @@
     <input type="number" id="inputRateBase" min="0" step="1" inputmode="decimal" placeholder="0">
     <label>Ставка за час переработки, ₽</label>
     <input type="number" id="inputRateOvertime" min="0" step="1" inputmode="decimal" placeholder="0">
+    <label>Оплата полной смены (11 ч), ₽</label>
+    <input type="number" id="inputRateFullShift" min="0" step="1" inputmode="decimal" placeholder="4200">
+    
     <div class="hint">Можно менять в любой момент — все расчёты пересчитаются автоматически.</div>
     <div class="divider"></div>
     <label>Резервная копия данных</label>
@@ -140,7 +143,7 @@
   const DB_NAME='shift-calendar-db';
   const STORE_NAME='data';
   const KEY='app-state';
-  let state={rates:{base:0,overtime:0},days:{},theme:'dark'};
+  let state={rates:{base:0,overtime:0,fullShiftPay:4200},days:{},theme:'dark'};
   let db=null;
   const now=new Date();
   let viewYear=now.getFullYear(), viewMonth=now.getMonth(), editingKey=null;
@@ -181,6 +184,7 @@
       if(saved){
         state.rates.base=saved.rates?.base??0;
         state.rates.overtime=saved.rates?.overtime??0;
+        state.rates.fullShiftPay=saved.rates?.fullShiftPay??4200;
         state.days=saved.days||{};
         state.theme=saved.theme||'dark';
       }
@@ -198,7 +202,13 @@
   function makeKey(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
   function formatMoney(n){if(!isFinite(n))n=0;return Math.round(n).toLocaleString('ru-RU')+' ₽';}
   function shortMoney(n){if(!isFinite(n)||n===0)return '';if(n>=10000)return Math.round(n/1000)+'к';return Math.round(n).toString();}
-  function calcDay(info){if(!info)return 0;return (Number(info.hours)||0)*(state.rates.base||0)+(Number(info.overtime)||0)*(state.rates.overtime||0);}
+  
+  function calcDay(info){
+    if(!info) return 0;
+    let basePay = info.isFullShift ? (state.rates.fullShiftPay??4200) : (Number(info.hours)||0)*(state.rates.base||0);
+    let otPay = (Number(info.overtime)||0)*(state.rates.overtime||0);
+    return basePay + otPay;
+  }
 
   // ---------- Тема ----------
   const themeBtn = document.getElementById('themeBtn');
@@ -220,6 +230,7 @@
     renderCalendar();
     renderSummary();
   }
+  
   function renderCalendar(){
     const cal=document.getElementById('calendar');cal.innerHTML='';
     const daysInMonth=new Date(viewYear,viewMonth+1,0).getDate();
@@ -247,17 +258,24 @@
       cal.appendChild(el);
     }
   }
+
   function summarize(from,to){
     let baseH=0,otH=0,days=0,offs=0;
+    let basePay=0,otPay=0;
     for(let d=from;d<=to;d++){
       const info=state.days[makeKey(viewYear,viewMonth,d)];if(!info)continue;
       if(info.isOff){ offs++; continue; }
       const h=Number(info.hours)||0,ot=Number(info.overtime)||0;
       if(h||ot)days++;baseH+=h;otH+=ot;
+      
+      let dayBasePay = info.isFullShift ? (state.rates.fullShiftPay??4200) : (h*(state.rates.base||0));
+      let dayOtPay = ot*(state.rates.overtime||0);
+      basePay += dayBasePay;
+      otPay += dayOtPay;
     }
-    const basePay=baseH*(state.rates.base||0),otPay=otH*(state.rates.overtime||0);
     return{baseH,otH,days,offs,basePay,otPay,total:basePay+otPay};
   }
+
   function renderSummary(){
     const dim=new Date(viewYear,viewMonth+1,0).getDate();
     const a=summarize(1,15),b=summarize(16,dim);
@@ -295,26 +313,38 @@
     const info=state.days[k]||{};
     inputFullShift.checked=false;inputDayOff.checked=false;
     inputHours.disabled=false;inputOvertime.disabled=false;inputFullShift.disabled=false;inputDayOff.disabled=false;
+    
     if (info.isOff) {
       inputDayOff.checked=true;inputFullShift.disabled=true;inputHours.disabled=true;inputOvertime.disabled=true;
       inputHours.value='';inputOvertime.value='';
     } else {
       const h = info.hours || 0;
-      if (h === 10) { inputFullShift.checked=true;inputHours.value=10;inputHours.disabled=true; }
-      else { inputHours.value = h || ''; }
+      if (info.isFullShift || h === 11) { 
+        inputFullShift.checked=true;
+        inputHours.value=11;
+        inputHours.disabled=true; 
+      } else { 
+        inputHours.value = h || ''; 
+      }
       inputOvertime.value = info.overtime || '';
     }
     updateDayHint();document.getElementById('dayModal').classList.add('open');
   }
+  
   function updateDayHint(){
     if (inputDayOff.checked) { document.getElementById('dayEarnHint').textContent = 'Отмечен выходной день'; return; }
     const h=parseFloat(inputHours.value)||0;
     const ot=parseFloat(inputOvertime.value)||0;
-    const earn=h*(state.rates.base||0)+ot*(state.rates.overtime||0);
+    
+    let basePay = inputFullShift.checked ? (state.rates.fullShiftPay??4200) : h*(state.rates.base||0);
+    let otPay = ot*(state.rates.overtime||0);
+    let earn = basePay + otPay;
+    
     document.getElementById('dayEarnHint').textContent=earn>0
       ?'Заработок за день: '+formatMoney(earn)
-      :(state.rates.base===0?'Сначала задайте ставки в настройках':'');
+      :(state.rates.base===0 && !inputFullShift.checked ?'Сначала задайте ставки в настройках':'');
   }
+
   inputDayOff.addEventListener('change', () => {
     if (inputDayOff.checked) {
       inputFullShift.checked=false;inputFullShift.disabled=true;
@@ -325,20 +355,23 @@
     }
     updateDayHint();
   });
+  
   inputFullShift.addEventListener('change', () => {
     if (inputFullShift.checked) {
       inputDayOff.checked=false;inputDayOff.disabled=true;
-      inputHours.value=10;inputHours.disabled=true;
+      inputHours.value=11;inputHours.disabled=true;
     } else {
       inputDayOff.disabled=false;
       inputHours.value='';inputHours.disabled=false;inputHours.focus();
     }
     updateDayHint();
   });
+  
   inputHours.addEventListener('input', () => {
-    inputFullShift.checked = (parseFloat(inputHours.value) === 10);
+    inputFullShift.checked = (parseFloat(inputHours.value) === 11);
     updateDayHint();
   });
+  
   inputOvertime.addEventListener('input', updateDayHint);
 
   document.getElementById('btnSaveDay').addEventListener('click',async()=>{
@@ -349,10 +382,11 @@
       const h=parseFloat(inputHours.value)||0;
       const ot=parseFloat(inputOvertime.value)||0;
       if(h===0&&ot===0) delete state.days[editingKey];
-      else state.days[editingKey]={ hours: h, overtime: ot };
+      else state.days[editingKey]={ hours: h, overtime: ot, isFullShift: inputFullShift.checked };
     }
     await saveState();closeModal('dayModal');render();
   });
+  
   document.getElementById('btnClearDay').addEventListener('click',async()=>{
     if(!editingKey)return;delete state.days[editingKey];await saveState();closeModal('dayModal');render();
   });
@@ -360,11 +394,14 @@
   document.getElementById('settingsBtn').addEventListener('click',()=>{
     document.getElementById('inputRateBase').value=state.rates.base||'';
     document.getElementById('inputRateOvertime').value=state.rates.overtime||'';
+    document.getElementById('inputRateFullShift').value=state.rates.fullShiftPay??4200;
     document.getElementById('settingsModal').classList.add('open');
   });
+  
   document.getElementById('btnSaveSettings').addEventListener('click',async()=>{
     state.rates.base=parseFloat(document.getElementById('inputRateBase').value)||0;
     state.rates.overtime=parseFloat(document.getElementById('inputRateOvertime').value)||0;
+    state.rates.fullShiftPay=parseFloat(document.getElementById('inputRateFullShift').value)||4200;
     await saveState();closeModal('settingsModal');render();
   });
 
@@ -380,7 +417,9 @@
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     URL.revokeObjectURL(url);
   });
+  
   document.getElementById('btnImport').addEventListener('click', () => { document.getElementById('fileInput').click(); });
+  
   document.getElementById('fileInput').addEventListener('change', (e) => {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
@@ -391,6 +430,7 @@
         if (confirm('Внимание! Текущие данные будут заменены резервной копией. Продолжить?')) {
           state = importedState;
           state.theme = state.theme || 'dark';
+          state.rates.fullShiftPay = state.rates.fullShiftPay || 4200;
           await saveState();
           applyTheme();
           render();
@@ -421,7 +461,6 @@
     if(state.rates.base===0){setTimeout(()=>document.getElementById('settingsModal').classList.add('open'),300);}
   })();
 
-  // Регистрация Service Worker (только на HTTPS, т.е. для будущего APK)
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
