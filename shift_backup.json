@@ -1,0 +1,93 @@
+{
+  "rates": {
+    "base": 420,
+    "overtime": 1000
+  },
+  "days": {
+    "2026-12-11": {
+      "hours": 10,
+      "overtime": 0
+    },
+    "2026-12-10": {
+      "hours": 10,
+      "overtime": 0
+    },
+    "2026-12-09": {
+      "hours": 9,
+      "overtime": 0
+    },
+    "2026-12-04": {
+      "hours": 10,
+      "overtime": 0
+    },
+    "2026-12-05": {
+      "hours": 10,
+      "overtime": 0
+    },
+    "2026-12-06": {
+      "hours": 10,
+      "overtime": 0
+    },
+    "2026-12-03": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-02": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-01": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-07": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-08": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-14": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-15": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-21": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-22": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-28": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-29": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    },
+    "2026-12-31": {
+      "isOff": true,
+      "hours": 0,
+      "overtime": 0
+    }
+  },
+  "theme": "dark"
+}
