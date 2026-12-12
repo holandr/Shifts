@@ -1,6 +1,7 @@
 {
   "name": "График смен",
   "short_name": "Смены",
+  "description": "Календарь рабочих смен с подсчетом часов и заработка",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
