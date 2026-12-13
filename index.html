@@ -45,6 +45,12 @@
   .day-ot{font-size:10px;color:var(--warn);font-weight:600}
   .day-earn{font-size:10px;color:var(--good);margin-top:auto;font-weight:600}
   .day-off-text{font-size:12px;font-weight:700;color:var(--off-text);margin-top:2px}
+  
+  .action-btn{display:block;width:100%;padding:12px;background:var(--card);color:var(--text);border:none;border-radius:12px;font-size:14px;cursor:pointer;margin-top:12px;font-weight:600}
+  .action-btn:active{background:var(--card2)}
+  .bonus-btn{background:linear-gradient(135deg, #1e3a5f, #0f172a);color:var(--accent);border:1px solid var(--accent)}
+  body[data-theme="light"] .bonus-btn{background:linear-gradient(135deg, #dbeafe, #f1f5f9);}
+  
   #summary{margin-top:16px;display:grid;gap:10px}
   .card{background:var(--card);border-radius:14px;padding:12px 14px}
   .card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
@@ -54,6 +60,7 @@
   .row.total .value{color:var(--good)}
   .months-total{background:linear-gradient(135deg,var(--months-bg1),var(--months-bg2))}
   .months-total .row.total .value{color:var(--accent);font-size:20px}
+  
   .settings-btn{display:block;width:100%;margin:16px 0 4px;padding:12px;background:var(--card);color:var(--text);border:none;border-radius:12px;font-size:14px;cursor:pointer}
   .version-text{text-align:center;font-size:10px;color:var(--muted);opacity:0.7;margin-bottom:24px}
   .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
@@ -86,9 +93,12 @@
 </header>
 <div class="weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
 <div id="calendar"></div>
+
+<button class="action-btn bonus-btn" id="bonusBtn">💰 Премия за месяц</button>
+
 <div id="summary"></div>
 <button class="settings-btn" id="settingsBtn">⚙ Ставки и настройки</button>
-<div class="version-text">Версия 1.5.0</div>
+<div class="version-text">Версия 1.6.1</div>
 
 <div class="modal-backdrop" id="dayModal">
   <div class="modal">
@@ -108,6 +118,20 @@
       <button class="btn-cancel" data-close="dayModal">Отмена</button>
       <button class="btn-clear" id="btnClearDay">Очистить</button>
       <button class="btn-save" id="btnSaveDay">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="bonusModal">
+  <div class="modal">
+    <h2 id="bonusModalTitle">Премия</h2>
+    <label>Сумма премии, ₽</label>
+    <input type="number" id="inputBonus" min="0" step="1" inputmode="decimal" placeholder="0">
+    <div class="hint" id="bonusHint">Введите сумму. Она прибавится к общему доходу за месяц, не влияя на аванс и зарплату.</div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" data-close="bonusModal">Отмена</button>
+      <button class="btn-clear" id="btnClearBonus">Очистить</button>
+      <button class="btn-save" id="btnSaveBonus">Сохранить</button>
     </div>
   </div>
 </div>
@@ -143,7 +167,8 @@
   const DB_NAME='shift-calendar-db';
   const STORE_NAME='data';
   const KEY='app-state';
-  let state={rates:{base:0,overtime:0,fullShiftPay:4200},days:{},theme:'dark'};
+  
+  let state={rates:{base:0,overtime:0,fullShiftPay:4200},days:{},bonuses:{},theme:'dark'};
   let db=null;
   const now=new Date();
   let viewYear=now.getFullYear(), viewMonth=now.getMonth(), editingKey=null;
@@ -186,6 +211,7 @@
         state.rates.overtime=saved.rates?.overtime??0;
         state.rates.fullShiftPay=saved.rates?.fullShiftPay??4200;
         state.days=saved.days||{};
+        state.bonuses=saved.bonuses||{};
         state.theme=saved.theme||'dark';
       }
     }catch(e){console.warn('Не удалось загрузить данные',e);}
@@ -200,6 +226,7 @@
 
   // ---------- Утилиты ----------
   function makeKey(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+  function getMonthKey(y,m){return y+'-'+String(m+1).padStart(2,'0');}
   function formatMoney(n){if(!isFinite(n))n=0;return Math.round(n).toLocaleString('ru-RU')+' ₽';}
   function shortMoney(n){if(!isFinite(n)||n===0)return '';if(n>=10000)return Math.round(n/1000)+'к';return Math.round(n).toString();}
   
@@ -273,12 +300,17 @@
       basePay += dayBasePay;
       otPay += dayOtPay;
     }
-    return{baseH,otH,days,offs,basePay,otPay,total:basePay+otPay};
+    return {baseH, otH, days, offs, basePay, otPay, total: basePay+otPay};
   }
 
   function renderSummary(){
     const dim=new Date(viewYear,viewMonth+1,0).getDate();
-    const a=summarize(1,15),b=summarize(16,dim);
+    const a=summarize(1,15);
+    const b=summarize(16,dim);
+    
+    const mk = getMonthKey(viewYear, viewMonth);
+    const monthBonus = state.bonuses[mk] || 0;
+    
     const html=
       periodCard('1 — 15 число',a)+
       periodCard('16 — '+dim+' число',b)+
@@ -289,9 +321,12 @@
       row('Часов переработки',a.otH+b.otH)+
       row('Оплата обычных',formatMoney(a.basePay+b.basePay))+
       row('Оплата переработки',formatMoney(a.otPay+b.otPay))+
-      '<div class="row total"><span class="label">Всего</span><span class="value">'+formatMoney(a.total+b.total)+'</span></div></div>';
+      row('Премия', formatMoney(monthBonus)) + 
+      '<div class="row total"><span class="label">Всего</span><span class="value">'+formatMoney(a.total+b.total+monthBonus)+'</span></div></div>';
+      
     document.getElementById('summary').innerHTML=html;
   }
+  
   function periodCard(title,s){
     return '<div class="card"><h3>'+title+'</h3>'+
       row('Смен',s.days)+row('Выходных',s.offs)+row('Обычных часов',s.baseH)+row('Переработка',s.otH)+
@@ -391,6 +426,34 @@
     if(!editingKey)return;delete state.days[editingKey];await saveState();closeModal('dayModal');render();
   });
 
+  // ---------- Премия ----------
+  document.getElementById('bonusBtn').addEventListener('click', () => {
+    const mk = getMonthKey(viewYear, viewMonth);
+    const p = mk.split('-');
+    document.getElementById('bonusModalTitle').textContent = 'Премия за ' + MONTHS[+p[1]-1].toLowerCase() + ' ' + p[0];
+    document.getElementById('inputBonus').value = state.bonuses[mk] || '';
+    document.getElementById('bonusModal').classList.add('open');
+  });
+
+  document.getElementById('btnSaveBonus').addEventListener('click', async () => {
+    const mk = getMonthKey(viewYear, viewMonth);
+    const val = parseFloat(document.getElementById('inputBonus').value) || 0;
+    if (val === 0) delete state.bonuses[mk];
+    else state.bonuses[mk] = val;
+    await saveState();
+    closeModal('bonusModal');
+    render();
+  });
+
+  document.getElementById('btnClearBonus').addEventListener('click', async () => {
+    const mk = getMonthKey(viewYear, viewMonth);
+    delete state.bonuses[mk];
+    await saveState();
+    closeModal('bonusModal');
+    render();
+  });
+
+  // ---------- Настройки ----------
   document.getElementById('settingsBtn').addEventListener('click',()=>{
     document.getElementById('inputRateBase').value=state.rates.base||'';
     document.getElementById('inputRateOvertime').value=state.rates.overtime||'';
@@ -431,6 +494,7 @@
           state = importedState;
           state.theme = state.theme || 'dark';
           state.rates.fullShiftPay = state.rates.fullShiftPay || 4200;
+          state.bonuses = state.bonuses || {};
           await saveState();
           applyTheme();
           render();

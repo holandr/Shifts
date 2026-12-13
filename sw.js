@@ -1,4 +1,4 @@
-const CACHE = 'shifts-v140';
+const CACHE = 'shifts-v161';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
