@@ -3,25 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#1c1c1e">
 <title>Смены</title>
 <link rel="manifest" href="manifest.json">
+<!--
+  Палитра вдохновлена схемой "Things" из Obsidian Minimal
+  (https://github.com/kepano/obsidian-minimal, MIT License, © kepano).
+  Использованы только цветовые токены, разметка и классы — наши.
+-->
 <style>
+  /* ===== Тёмная тема (Things / Minimal) ===== */
   :root{
-    --bg:#0f172a;--card:#1e293b;--card2:#334155;--text:#e2e8f0;--muted:#94a3b8;
-    --accent:#38bdf8;--good:#4ade80;--warn:#fbbf24;--border:#334155;
-    --worked-bg1:#1e293b;--worked-bg2:#1e3a5f;
-    --off-bg1:#1e293b;--off-bg2:#4c1d2b;
-    --off-text:#f87171;
-    --months-bg1:#1e3a5f;--months-bg2:#0f172a;
+    --bg:#1c1c1e;
+    --card:#2c2c2e;
+    --card2:#3a3a3c;
+    --text:#f2f2f7;
+    --muted:#8e8e93;
+    --accent:#0a84ff;
+    --good:#30d158;
+    --warn:#ff9f0a;
+    --border:#3a3a3c;
+
+    --worked-bg1:#2c2c2e;
+    --worked-bg2:#1f3a5f;
+    --off-bg1:#2c2c2e;
+    --off-bg2:#4a2327;
+    --off-text:#ff6b6b;
+
+    --months-bg1:#1f3a5f;
+    --months-bg2:#1c1c1e;
   }
+  /* ===== Светлая тема (Things) ===== */
   body[data-theme="light"]{
-    --bg:#f1f5f9;--card:#ffffff;--card2:#e2e8f0;--text:#0f172a;--muted:#64748b;
-    --accent:#0284c7;--good:#16a34a;--warn:#d97706;--border:#cbd5e1;
-    --worked-bg1:#ffffff;--worked-bg2:#dbeafe;
-    --off-bg1:#ffffff;--off-bg2:#fee2e2;
+    --bg:#faf9f6;
+    --card:#ffffff;
+    --card2:#f0eee9;
+    --text:#1c1c1e;
+    --muted:#8e8e93;
+    --accent:#007aff;
+    --good:#34c759;
+    --warn:#ff9500;
+    --border:#e5e2db;
+
+    --worked-bg1:#ffffff;
+    --worked-bg2:#dbeafe;
+    --off-bg1:#ffffff;
+    --off-bg2:#fee2e2;
     --off-text:#dc2626;
-    --months-bg1:#dbeafe;--months-bg2:#f1f5f9;
+
+    --months-bg1:#dbeafe;
+    --months-bg2:#faf9f6;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;transition:background .2s ease,color .2s ease}
@@ -45,12 +76,12 @@
   .day-ot{font-size:10px;color:var(--warn);font-weight:600}
   .day-earn{font-size:10px;color:var(--good);margin-top:auto;font-weight:600}
   .day-off-text{font-size:12px;font-weight:700;color:var(--off-text);margin-top:2px}
-  
+
   .action-btn{display:block;width:100%;padding:12px;background:var(--card);color:var(--text);border:none;border-radius:12px;font-size:14px;cursor:pointer;margin-top:12px;font-weight:600}
   .action-btn:active{background:var(--card2)}
-  .bonus-btn{background:linear-gradient(135deg, #1e3a5f, #0f172a);color:var(--accent);border:1px solid var(--accent)}
-  body[data-theme="light"] .bonus-btn{background:linear-gradient(135deg, #dbeafe, #f1f5f9);}
-  
+  .bonus-btn{background:linear-gradient(135deg, #1f3a5f, #1c1c1e);color:var(--accent);border:1px solid var(--accent)}
+  body[data-theme="light"] .bonus-btn{background:linear-gradient(135deg, #dbeafe, #faf9f6);}
+
   #summary{margin-top:16px;display:grid;gap:10px}
   .card{background:var(--card);border-radius:14px;padding:12px 14px}
   .card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
@@ -60,7 +91,7 @@
   .row.total .value{color:var(--good)}
   .months-total{background:linear-gradient(135deg,var(--months-bg1),var(--months-bg2))}
   .months-total .row.total .value{color:var(--accent);font-size:20px}
-  
+
   .settings-btn{display:block;width:100%;margin:16px 0 4px;padding:12px;background:var(--card);color:var(--text);border:none;border-radius:12px;font-size:14px;cursor:pointer}
   .version-text{text-align:center;font-size:10px;color:var(--muted);opacity:0.7;margin-bottom:24px}
   .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
@@ -98,7 +129,7 @@
 
 <div id="summary"></div>
 <button class="settings-btn" id="settingsBtn">⚙ Ставки и настройки</button>
-<div class="version-text">Версия 1.6.1</div>
+<div class="version-text">Версия 1.7.0</div>
 
 <div class="modal-backdrop" id="dayModal">
   <div class="modal">
@@ -145,7 +176,7 @@
     <input type="number" id="inputRateOvertime" min="0" step="1" inputmode="decimal" placeholder="0">
     <label>Оплата полной смены (11 ч), ₽</label>
     <input type="number" id="inputRateFullShift" min="0" step="1" inputmode="decimal" placeholder="4200">
-    
+
     <div class="hint">Можно менять в любой момент — все расчёты пересчитаются автоматически.</div>
     <div class="divider"></div>
     <label>Резервная копия данных</label>
@@ -167,7 +198,7 @@
   const DB_NAME='shift-calendar-db';
   const STORE_NAME='data';
   const KEY='app-state';
-  
+
   let state={rates:{base:0,overtime:0,fullShiftPay:4200},days:{},bonuses:{},theme:'dark'};
   let db=null;
   const now=new Date();
@@ -229,7 +260,7 @@
   function getMonthKey(y,m){return y+'-'+String(m+1).padStart(2,'0');}
   function formatMoney(n){if(!isFinite(n))n=0;return Math.round(n).toLocaleString('ru-RU')+' ₽';}
   function shortMoney(n){if(!isFinite(n)||n===0)return '';if(n>=10000)return Math.round(n/1000)+'к';return Math.round(n).toString();}
-  
+
   function calcDay(info){
     if(!info) return 0;
     let basePay = info.isFullShift ? (state.rates.fullShiftPay??4200) : (Number(info.hours)||0)*(state.rates.base||0);
@@ -243,7 +274,7 @@
     document.body.dataset.theme = state.theme || 'dark';
     themeBtn.textContent = (state.theme === 'light') ? '🌙' : '☀️';
     themeBtn.title = (state.theme === 'light') ? 'Тёмная тема' : 'Светлая тема';
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', state.theme === 'light' ? '#f1f5f9' : '#0f172a');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', state.theme === 'light' ? '#faf9f6' : '#1c1c1e');
   }
   themeBtn.addEventListener('click', async () => {
     state.theme = (state.theme === 'light') ? 'dark' : 'light';
@@ -257,7 +288,7 @@
     renderCalendar();
     renderSummary();
   }
-  
+
   function renderCalendar(){
     const cal=document.getElementById('calendar');cal.innerHTML='';
     const daysInMonth=new Date(viewYear,viewMonth+1,0).getDate();
@@ -294,7 +325,7 @@
       if(info.isOff){ offs++; continue; }
       const h=Number(info.hours)||0,ot=Number(info.overtime)||0;
       if(h||ot)days++;baseH+=h;otH+=ot;
-      
+
       let dayBasePay = info.isFullShift ? (state.rates.fullShiftPay??4200) : (h*(state.rates.base||0));
       let dayOtPay = ot*(state.rates.overtime||0);
       basePay += dayBasePay;
@@ -307,10 +338,10 @@
     const dim=new Date(viewYear,viewMonth+1,0).getDate();
     const a=summarize(1,15);
     const b=summarize(16,dim);
-    
+
     const mk = getMonthKey(viewYear, viewMonth);
     const monthBonus = state.bonuses[mk] || 0;
-    
+
     const html=
       periodCard('1 — 15 число',a)+
       periodCard('16 — '+dim+' число',b)+
@@ -321,12 +352,12 @@
       row('Часов переработки',a.otH+b.otH)+
       row('Оплата обычных',formatMoney(a.basePay+b.basePay))+
       row('Оплата переработки',formatMoney(a.otPay+b.otPay))+
-      row('Премия', formatMoney(monthBonus)) + 
+      row('Премия', formatMoney(monthBonus)) +
       '<div class="row total"><span class="label">Всего</span><span class="value">'+formatMoney(a.total+b.total+monthBonus)+'</span></div></div>';
-      
+
     document.getElementById('summary').innerHTML=html;
   }
-  
+
   function periodCard(title,s){
     return '<div class="card"><h3>'+title+'</h3>'+
       row('Смен',s.days)+row('Выходных',s.offs)+row('Обычных часов',s.baseH)+row('Переработка',s.otH)+
@@ -348,33 +379,33 @@
     const info=state.days[k]||{};
     inputFullShift.checked=false;inputDayOff.checked=false;
     inputHours.disabled=false;inputOvertime.disabled=false;inputFullShift.disabled=false;inputDayOff.disabled=false;
-    
+
     if (info.isOff) {
       inputDayOff.checked=true;inputFullShift.disabled=true;inputHours.disabled=true;inputOvertime.disabled=true;
       inputHours.value='';inputOvertime.value='';
     } else {
       const h = info.hours || 0;
-      if (info.isFullShift || h === 11) { 
+      if (info.isFullShift || h === 11) {
         inputFullShift.checked=true;
         inputHours.value=11;
-        inputHours.disabled=true; 
-      } else { 
-        inputHours.value = h || ''; 
+        inputHours.disabled=true;
+      } else {
+        inputHours.value = h || '';
       }
       inputOvertime.value = info.overtime || '';
     }
     updateDayHint();document.getElementById('dayModal').classList.add('open');
   }
-  
+
   function updateDayHint(){
     if (inputDayOff.checked) { document.getElementById('dayEarnHint').textContent = 'Отмечен выходной день'; return; }
     const h=parseFloat(inputHours.value)||0;
     const ot=parseFloat(inputOvertime.value)||0;
-    
+
     let basePay = inputFullShift.checked ? (state.rates.fullShiftPay??4200) : h*(state.rates.base||0);
     let otPay = ot*(state.rates.overtime||0);
     let earn = basePay + otPay;
-    
+
     document.getElementById('dayEarnHint').textContent=earn>0
       ?'Заработок за день: '+formatMoney(earn)
       :(state.rates.base===0 && !inputFullShift.checked ?'Сначала задайте ставки в настройках':'');
@@ -390,7 +421,7 @@
     }
     updateDayHint();
   });
-  
+
   inputFullShift.addEventListener('change', () => {
     if (inputFullShift.checked) {
       inputDayOff.checked=false;inputDayOff.disabled=true;
@@ -401,12 +432,12 @@
     }
     updateDayHint();
   });
-  
+
   inputHours.addEventListener('input', () => {
     inputFullShift.checked = (parseFloat(inputHours.value) === 11);
     updateDayHint();
   });
-  
+
   inputOvertime.addEventListener('input', updateDayHint);
 
   document.getElementById('btnSaveDay').addEventListener('click',async()=>{
@@ -421,7 +452,7 @@
     }
     await saveState();closeModal('dayModal');render();
   });
-  
+
   document.getElementById('btnClearDay').addEventListener('click',async()=>{
     if(!editingKey)return;delete state.days[editingKey];await saveState();closeModal('dayModal');render();
   });
@@ -460,7 +491,7 @@
     document.getElementById('inputRateFullShift').value=state.rates.fullShiftPay??4200;
     document.getElementById('settingsModal').classList.add('open');
   });
-  
+
   document.getElementById('btnSaveSettings').addEventListener('click',async()=>{
     state.rates.base=parseFloat(document.getElementById('inputRateBase').value)||0;
     state.rates.overtime=parseFloat(document.getElementById('inputRateOvertime').value)||0;
@@ -480,9 +511,9 @@
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     URL.revokeObjectURL(url);
   });
-  
+
   document.getElementById('btnImport').addEventListener('click', () => { document.getElementById('fileInput').click(); });
-  
+
   document.getElementById('fileInput').addEventListener('change', (e) => {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
